@@ -1,0 +1,38 @@
+# 计划运行矩阵（单卡 4090 24GB）
+# 说明：每条 run 的 config 快照在实验完成后由训练脚本复制到 outputs/train/<name>/；
+#       这里记录「意图」，实测数字进 docs/RESULTS.md。
+
+dataset:
+  repo_id: lerobot/libero
+  video_backend: torchcodec
+  suites: [libero_spatial, libero_object, libero_goal, libero_10]
+
+eval:
+  seed: 1000
+  init_states: true
+  hard_reset: true
+  observation_height: 256
+  observation_width: 256
+  n_episodes_quick: 2
+  n_episodes_full: 10
+  n_episodes_anchor: 50
+
+anchors:
+  obj0:  {suite: libero_object, task_ids: [0], n_demos: 44, max_steps: 280}
+  long0: {suite: libero_10,     task_ids: [0], n_demos: 33, max_steps: 520}
+
+runs:
+  - {name: act_obj0,  policy: act,            batch_size: 16, steps: 260000, save_freq: 25000, extra: "--policy.chunk_size=20 --policy.n_action_steps=20"}
+  - {name: act_long0, policy: act,            batch_size: 16, steps: 260000, save_freq: 25000, extra: "--policy.chunk_size=20 --policy.n_action_steps=20"}
+  - {name: dp_obj0,   policy: diffusion,      batch_size: 16, steps: 150000, save_freq: 25000, extra: "--policy.horizon=16 --policy.n_action_steps=8 --policy.crop_shape=[224,224]"}
+  - {name: dp_long0,  policy: diffusion,      batch_size: 16, steps: 150000, save_freq: 25000, extra: "--policy.horizon=16 --policy.n_action_steps=8 --policy.crop_shape=[224,224]"}
+  - {name: smolvla_libero, policy: smolvla,   batch_size: 8,  steps: 40000,  save_freq: 5000,  extra: "--policy.load_vlm_weights=true"}
+
+ablation:
+  task: obj0
+  demos: [10, 25, 44]
+  policies: [act, diffusion]
+
+stretch:
+  - openvla_oft_eval_only
+  - agibot_world_sample_crosscheck

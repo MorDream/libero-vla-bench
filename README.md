@@ -1,0 +1,69 @@
+# libero-vla-bench
+
+在**单张 RTX 4090（24GB）**上复现三类机器人操作策略 —— ACT、Diffusion Policy、SmolVLA —— 并在 LIBERO 四个套件上以**统一口径**（同初始状态、同 seed、Wilson 95% 置信区间）评测；另含 **10 / 25 / 44 条示教的数据量消融** 与 **失败归因**。
+
+> 状态：🚧 仓库骨架已就绪，训练未开始。结果表待填，计划见 [`docs/PLAN.md`](docs/PLAN.md)，评测口径见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
+
+## 结果（待填）
+
+| 策略 | 规模 / 训练配置 | LIBERO-Spatial | LIBERO-Object | LIBERO-Goal | LIBERO-Long | 平均 |
+|---|---|---|---|---|---|---|
+| ACT（chunk 20） | 4090 · bs 16 · 260k steps | TBD | TBD | TBD | TBD | TBD |
+| Diffusion Policy（horizon 16） | 4090 · bs 16 · 150k steps | TBD | TBD | TBD | TBD | TBD |
+| SmolVLA（450M，缩小批量） | 4090 · bs 8 · 40–60k steps | TBD | TBD | TBD | TBD | TBD |
+| *参考：OpenVLA-OFT（7.5B，仅推理）* | *可选加餐* | — | — | — | — | — |
+
+每个数字附 Wilson 95% CI；主表口径与限制见 `docs/RESULTS.md`。
+
+## 仓库结构
+
+```
+├─ docs/      PLAN.md（落地手册）· PROTOCOL.md（评测口径）· RESULTS.md · FAILURES.md
+├─ scripts/   env_setup.sh · list_task_episodes.py · train_*.sh · eval_*.sh · aggregate.py · subgoal_predicates.py
+├─ configs/   runs.yaml（计划运行矩阵）
+├─ results/   raw/（汇总 CSV / JSON）· figures/
+├─ data/      gitignored
+└─ outputs/   gitignored
+```
+
+## 快速开始
+
+```bash
+# 1) 环境（conda env: libero；LeRobot 固定 tag，见脚本顶部变量）
+bash scripts/env_setup.sh
+
+# 2) 挑出锚任务的 episode 列表（写进 results/raw/）
+python scripts/list_task_episodes.py \
+  --task "pick up the alphabet soup and place it in the basket" \
+  --out results/raw/episodes_obj0.json
+
+# 3) 训练 / 评测（示例：ACT，libero_object task 0）
+EPISODES='[<上一步输出的 episode 列表>]' bash scripts/train_act.sh
+POLICY_PATH=outputs/train/act_obj0/checkpoints/last/pretrained_model bash scripts/eval_act.sh
+
+# 4) 汇总
+python scripts/aggregate.py --eval-root outputs/eval --out results/raw/summary.csv
+```
+
+数据集：`lerobot/libero`（1.9GB，1693 集，4 套件 × 10 任务，8 维 state / 7 维 action，2×256×256 相机）。
+本仓库所有训练命令以 LeRobot 官方 CLI 为准；不同小版本的参数名可能变化，动手前先 `lerobot-train --help` / `lerobot-eval --help` 核对。
+
+## 口径要点（先看这个再看数字）
+
+- 评测：`--env.init_states=true` + 固定 seed + 显式 `--env.observation_height=256 --env.observation_width=256`；同套件内策略共享同一批初始状态。
+- SmolVLA 在 4090 上是**缩小批量复现**（官方 bs 64 × 100k 步 → 本仓库 bs 8–16 × 40–60k 步），数字不可与论文直接对比。
+- 消融为**单种子 + 50 集**口径，CI 较宽，只作趋势不作显著性结论。
+- 子步骤成功率为自写 predicate 的启发式近似（LIBERO 原生只给最终成功）。完整定义与限制见 `docs/PROTOCOL.md`。
+
+## 参考
+
+- LeRobot: https://github.com/huggingface/lerobot
+- LIBERO: https://github.com/Lifelong-Robot-Learning/LIBERO
+- SmolVLA: https://huggingface.co/blog/smolvla
+- Diffusion Policy: https://github.com/real-stanford/diffusion_policy
+- ACT: https://github.com/tonyzhaozh/act
+- OpenVLA-OFT: https://github.com/moojink/openvla-oft
+
+## License
+
+MIT

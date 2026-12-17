@@ -1,0 +1,26 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---- Project artifacts (never commit data / weights / videos) ----
+data/
+outputs/
+runs/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.mp4
+*.avi
+*.tar
+*.tar.gz
+
+# ---- Local misc ----
+.DS_Store
+Thumbs.db
+.env
+wandb/

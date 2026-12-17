@@ -1,0 +1,7 @@
+# Shell scripts must keep LF on Windows so they run under bash / WSL.
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
