@@ -2,7 +2,7 @@
 
 在**单张 RTX 4090（24GB）**上复现三类机器人操作策略 —— ACT、Diffusion Policy、SmolVLA —— 并在 LIBERO 四个套件上以**统一口径**（同初始状态、同 seed、Wilson 95% 置信区间）评测；另含 **10 / 25 / 44 条示教的数据量消融** 与 **失败归因**。
 
-> 状态：🚧 仓库骨架已就绪，训练未开始。结果表待填，计划见 [`docs/PLAN.md`](docs/PLAN.md)，评测口径见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
+> 状态：🚧 仓库骨架已就绪，训练未开始。结果表待填；先读 [`docs/BACKGROUND.md`](docs/BACKGROUND.md)（模型 / 数据格式 / 指标背景），计划见 [`docs/PLAN.md`](docs/PLAN.md)，评测口径见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 
 ## 结果（待填）
 
@@ -18,7 +18,7 @@
 ## 仓库结构
 
 ```
-├─ docs/      PLAN.md（落地手册）· PROTOCOL.md（评测口径）· RESULTS.md · FAILURES.md
+├─ docs/      BACKGROUND.md（背景知识）· PLAN.md（落地手册）· PROTOCOL.md（评测口径）· RESULTS.md · FAILURES.md
 ├─ scripts/   env_setup.sh · list_task_episodes.py · train_*.sh · eval_*.sh · aggregate.py · subgoal_predicates.py
 ├─ configs/   runs.yaml（计划运行矩阵）
 ├─ results/   raw/（汇总 CSV / JSON）· figures/
