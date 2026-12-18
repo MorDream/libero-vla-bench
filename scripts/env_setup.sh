@@ -10,7 +10,7 @@ CONDA_ENV_NAME="${CONDA_ENV_NAME:-libero}"
 CONDA_ENV_PREFIX="${CONDA_ENV_PREFIX:-}"
 LEROBOT_TAG="${LEROBOT_TAG:-v0.7.0}"   # pin the stable tag; record the resolved commit hash in README
 LEROBOT_DIR="${LEROBOT_DIR:-$HOME/lerobot}"
-# source: clone the GitHub tag (editable install) | wheel: pip install lerobot[libero,smolvla]==LEROBOT_VERSION
+# source: clone the GitHub tag (editable install) | wheel: pip install lerobot[libero,smolvla,diffusion]==LEROBOT_VERSION
 # Use wheel on servers where github.com is slow/unreachable but the PyPI mirror works.
 LEROBOT_INSTALL="${LEROBOT_INSTALL:-source}"
 LEROBOT_VERSION="${LEROBOT_VERSION:-0.7.0}"
@@ -69,7 +69,7 @@ clone_lerobot() {
   return 1
 }
 if [ "${LEROBOT_INSTALL}" = "wheel" ]; then
-  pip install "lerobot[libero,smolvla]==${LEROBOT_VERSION}"
+  pip install "lerobot[libero,smolvla,diffusion]==${LEROBOT_VERSION}"
 else
   if [ ! -d "${LEROBOT_DIR}/.git" ]; then
     clone_lerobot
@@ -79,7 +79,7 @@ else
     git -C "${LEROBOT_DIR}" fetch --tags --quiet || true
   fi
   git -C "${LEROBOT_DIR}" checkout "${LEROBOT_TAG}"
-  pip install -e "${LEROBOT_DIR}[libero,smolvla]"
+  pip install -e "${LEROBOT_DIR}[libero,smolvla,diffusion]"
 fi
 
 # Headless MuJoCo rendering must be set before libero is imported.
@@ -118,7 +118,7 @@ echo
 echo "== env ready =="
 echo "conda env : ${ENV_REF} ($(python -c 'import sys; print(sys.prefix)'))"
 if [ "${LEROBOT_INSTALL}" = "wheel" ]; then
-  echo "lerobot   : pip lerobot[libero,smolvla]==${LEROBOT_VERSION} (wheel from configured index)"
+  echo "lerobot   : pip lerobot[libero,smolvla,diffusion]==${LEROBOT_VERSION} (wheel from configured index)"
 else
   echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
 fi
