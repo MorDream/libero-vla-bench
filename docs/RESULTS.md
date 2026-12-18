@@ -14,8 +14,18 @@
 
 | 策略 | Object task0 成功率 (CI95) | 成功步数 | Long task0 成功率 (CI95) | 成功步数 | 延迟 ms/action |
 |---|---|---|---|---|---|
-| ACT | TBD | TBD | TBD | TBD | TBD |
-| Diffusion Policy | TBD | TBD | TBD | TBD | TBD |
+| ACT | **50/50 · 100.0% (92.9–100.0)** | ≈68（视频时长估算，见下） | 未训练该任务（该 ckpt 仅 obj0 44 集） | — | TBD |
+| Diffusion Policy | 训练中（150k 步，ETA 约 22:25） | TBD | TBD | TBD | TBD |
+
+**ACT · 锚任务 A（libero_object task 0，2026-12-18 实测）**
+
+- 训练：`lerobot-train --policy.type=act`，44 集 / 6,867 帧，bs 16、chunk 20 / n_action_steps 20、260k 步、seed 1000；51.56M 参数。
+- 耗时/显存：**2 h 53 min 05 s**（平均 25.04 step/s，2.88 GPU·h）；峰值显存 2.5 GB（RTX 4090 24G）。
+- 评测：`scripts/eval_act.sh`，`--env.task=libero_object --env.task_ids='[0]'`，`init_states=true`、256×256、seed 1000、n_episodes 50、batch 5。
+- 结果：**50/50 成功，100.0%（Wilson 95% CI 92.9%–100.0%）**；50 集总耗时 83.3 s（1.67 s/集，含环境 step 与视频录制，不是纯推理延迟）。
+- 成功步数：官方仅保存前 10 集 rollout 视频，时长均值 6.76 s（10 fps）→ **约 68 步**（`eval_episode_*.mp4`，范围 64–74 步）；全 50 集的步数分布需改 eval 代码另行记录。
+- 原始产物：`results/raw/act_obj0_eval_info.json`、`results/raw/act_obj0_metrics.csv`。
+- 对照：与社区同协议（Object task0，44 条示教）ACT 50/50 的公开量级一致。
 
 ## 3. 数据量消融（libero_object task0，seed 0 嵌套子集，50 集）
 
@@ -33,8 +43,10 @@
 
 - [ ] 训练 seed 数（默认 1）
 - [ ] SmolVLA 批量/步数 vs 官方配方的差距说明
-- [ ] 硬件口径（4090 24GB）与耗时实录
-- [ ] 任何中途调参的决策记录（日期 + 原因）
+- [x] 硬件口径（4090 24GB）与耗时实录：ACT obj0 2 h 53 min、25.0 step/s、峰值 2.5 GB
+- [x] 中途改动记录：cuDNN 9.1→pip 9.20 库前置；DP 加 `lerobot[diffusion]`；eval 用 batch 5（50 集 83 s）
+- [ ] 锚任务单任务训练时，归一化 stats 仍沿用全数据集（数据集的默认行为），非单任务统计量
+- [ ] 成功步数：`lerobot-eval` 只保留前 10 集视频，步数均值目前由视频时长估算（10 fps），后续改 eval 记录全 50 集
 
 ## 6. 工程冒烟记录（非正式指标，仅证明链路通）
 
