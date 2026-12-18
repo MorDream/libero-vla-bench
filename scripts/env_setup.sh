@@ -20,6 +20,9 @@ LEROBOT_DIR="${LEROBOT_DIR:-$HOME/lerobot}"
 PYTORCH_VERSION="${PYTORCH_VERSION:-2.13.0}"
 TORCHVISION_VERSION="${TORCHVISION_VERSION:-0.28.0}"
 CUDA_INDEX="${CUDA_INDEX:-cu130}"
+# Optional PyTorch wheel index mirror (mainland China servers often time out on download.pytorch.org):
+#   TORCH_INDEX_URL=https://mirrors.nju.edu.cn/pytorch/whl/cu130 bash scripts/env_setup.sh
+TORCH_INDEX_URL="${TORCH_INDEX_URL:-https://download.pytorch.org/whl/${CUDA_INDEX}}"
 
 if ! command -v conda >/dev/null 2>&1; then
   echo "[error] conda not found. Install Miniconda/Anaconda first." >&2
@@ -44,7 +47,7 @@ conda activate "${ENV_REF}"
 # PyTorch wheels are pinned; skip only if the exact pinned versions are already importable.
 if ! python -c "import torch, torchvision; assert torch.__version__.split('+')[0] == '${PYTORCH_VERSION}' and torchvision.__version__.split('+')[0] == '${TORCHVISION_VERSION}'" >/dev/null 2>&1; then
   pip install "torch==${PYTORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" \
-    --index-url "https://download.pytorch.org/whl/${CUDA_INDEX}"
+    --index-url "${TORCH_INDEX_URL}"
 fi
 
 if [ ! -d "${LEROBOT_DIR}" ]; then
