@@ -2,7 +2,7 @@
 
 > 目标仓库：`github.com/MorDream/libero-vla-bench`（`gh` 当前未登录，首次 push 前需 `gh auth login`）
 > 硬件口径：1 × RTX 4090 24GB，≥64GB 内存，≥150GB 空闲磁盘，Linux（原生或 WSL2 均可，最终训练建议原生 Ubuntu + 驱动 550+）
-> 软件口径：LeRobot v0.7.x（固定 tag/commit）、PyTorch 2.x + CUDA 12.x、Python 3.12
+> 软件口径：LeRobot v0.7.x（固定 tag/commit）、PyTorch 2.13.0 + torchvision 0.28.0（cu130，需驱动 ≥580；见 §4 第 11 条）、Python 3.12
 
 ---
 
@@ -104,7 +104,7 @@ libero-vla-bench/
 ```bash
 # 1) 环境（Linux / WSL2）
 conda create -n libero python=3.12 -y && conda activate libero
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install "torch==2.13.0" "torchvision==0.28.0" --index-url https://download.pytorch.org/whl/cu130  # 驱动 570–579 改用 torch==2.11.0 torchvision==0.26.0 + cu128
 git clone https://github.com/huggingface/lerobot.git && cd lerobot
 git checkout v0.7.0            # 以仓库实际最新稳定 tag 为准，把 commit hash 写进 README
 pip install -e ".[libero,smolvla]"
@@ -221,6 +221,7 @@ lerobot-eval --policy.path=outputs/train/smolvla_libero/checkpoints/last/pretrai
 8. **别把 `push_to_hub` 忘了设 false**（默认可能往你自己账号推）。
 9. **长任务开局物体在空中**：LIBERO-10 前 ~10 步物体未落稳，必要时 `--eval.settle_steps` 或固定 no-op 预热，并保证视频里看得出来。
 10. **显存**：`budget 24GB`，任何一次 OOM 优先降 `batch_size`，不要去改输入分辨率。
+11. **torch 版本别盲升**：LeRobot v0.7.0 约束 `torch>=2.7,<2.16.0`、`torchvision>=0.22,<0.30.0`、`torchcodec>=0.3,<0.18`。当前最新的 torch 2.16.0 与 torchcodec 1.0 会被拒绝；固定 **torch 2.13.0 + torchvision 0.28.0（cu130，驱动 ≥580）**，驱动 570–579 用 **torch 2.11.0 + torchvision 0.26.0（cu128）**，驱动 ≥560 用 2.13.0 的 cu126 轮子。torchcodec 0.17 要求 torch ≥2.11，不要低于 2.11。`scripts/env_setup.sh` 已按此固定（可用 `PYTORCH_VERSION` / `CUDA_INDEX` 覆盖）。
 
 ---
 

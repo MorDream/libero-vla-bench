@@ -8,6 +8,16 @@ CONDA_ENV_NAME="${CONDA_ENV_NAME:-libero}"
 LEROBOT_TAG="${LEROBOT_TAG:-v0.7.0}"   # pin the stable tag; record the resolved commit hash in README
 LEROBOT_DIR="${LEROBOT_DIR:-$HOME/lerobot}"
 
+# PyTorch is pinned against LeRobot v0.7.0's constraints: torch>=2.7,<2.16.0, torchvision>=0.22,<0.30.0.
+# Do NOT install the current latest torch 2.16.x (excluded by LeRobot's <2.16.0 pin).
+# Default: torch 2.13.0 + torchvision 0.28.0 on cu130 -> requires NVIDIA driver >= 580.
+# Overrides:
+#   driver 570-579 : PYTORCH_VERSION=2.11.0 TORCHVISION_VERSION=0.26.0 CUDA_INDEX=cu128
+#   driver >= 560  : CUDA_INDEX=cu126 (torch 2.13.0 has cu126 wheels)
+PYTORCH_VERSION="${PYTORCH_VERSION:-2.13.0}"
+TORCHVISION_VERSION="${TORCHVISION_VERSION:-0.28.0}"
+CUDA_INDEX="${CUDA_INDEX:-cu130}"
+
 if ! command -v conda >/dev/null 2>&1; then
   echo "[error] conda not found. Install Miniconda/Anaconda first." >&2
   exit 1
@@ -20,9 +30,10 @@ fi
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "${CONDA_ENV_NAME}"
 
-# PyTorch wheels for CUDA 12.8 (Ada / RTX 4090). Skip if torch already importable.
-if ! python -c "import torch" >/dev/null 2>&1; then
-  pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# PyTorch wheels are pinned; skip only if the exact pinned versions are already importable.
+if ! python -c "import torch, torchvision; assert torch.__version__.split('+')[0] == '${PYTORCH_VERSION}' and torchvision.__version__.split('+')[0] == '${TORCHVISION_VERSION}'" >/dev/null 2>&1; then
+  pip install "torch==${PYTORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" \
+    --index-url "https://download.pytorch.org/whl/${CUDA_INDEX}"
 fi
 
 if [ ! -d "${LEROBOT_DIR}" ]; then
@@ -43,5 +54,5 @@ echo
 echo "== env ready =="
 echo "conda env : ${CONDA_ENV_NAME}"
 echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
-python -c "import torch; print('torch    :', torch.__version__, '| cuda:', torch.version.cuda, '| gpu:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT AVAILABLE')"
+python -c "import torch, torchvision; print('torch    :', torch.__version__, '| torchvision:', torchvision.__version__, '| cuda:', torch.version.cuda, '| gpu:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT AVAILABLE')"
 echo "sanity: run  lerobot-train --help  and  lerobot-eval --help , then check docs/PLAN.md Phase 0."
