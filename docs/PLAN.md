@@ -107,7 +107,7 @@ conda create -n libero python=3.12 -y && conda activate libero
 pip install "torch==2.13.0" "torchvision==0.28.0" --index-url https://download.pytorch.org/whl/cu130  # 驱动 570–579 改用 torch==2.11.0 torchvision==0.26.0 + cu128
 git clone https://github.com/huggingface/lerobot.git && cd lerobot
 git checkout v0.7.0            # 以仓库实际最新稳定 tag 为准，把 commit hash 写进 README
-pip install -e ".[libero,smolvla]"
+pip install -e ".[libero,smolvla,diffusion]"
 export MUJOCO_GL=egl           # 无显示器渲染必须
 
 # 2) 数据（首次运行会自动下，也可先手动拉）
@@ -224,7 +224,7 @@ lerobot-eval --policy.path=outputs/train/smolvla_libero/checkpoints/last/pretrai
 10. **显存**：`budget 24GB`，任何一次 OOM 优先降 `batch_size`，不要去改输入分辨率。
 11. **torch 版本别盲升**：LeRobot v0.7.0 约束 `torch>=2.7,<2.16.0`、`torchvision>=0.22,<0.30.0`、`torchcodec>=0.3,<0.18`。当前最新的 torch 2.16.0 与 torchcodec 1.0 会被拒绝；固定 **torch 2.13.0 + torchvision 0.28.0（cu130，驱动 ≥580）**，驱动 570–579 用 **torch 2.11.0 + torchvision 0.26.0（cu128）**，驱动 ≥560 用 2.13.0 的 cu126 轮子。torchcodec 0.17 要求 torch ≥2.11，不要低于 2.11。`scripts/env_setup.sh` 已按此固定（可用 `PYTORCH_VERSION` / `CUDA_INDEX` 覆盖）。
 12. **系统老 cuDNN 抢跑导致训练第一步就崩溃**：`torch.cuda.is_available()` 和 MuJoCo 都能过，但 `lerobot-train` 跑到第一个卷积就 `Aborted (core dumped)`：`Could not load symbol cudnnGetLibConfig. Error: /usr/lib/x86_64-linux-gnu/libcudnn_graph.so.9: undefined symbol`。原因是系统自带 cuDNN 9.1（`/usr/lib/x86_64-linux-gnu`）在 `LD_LIBRARY_PATH` 里排在 pip 装进环境的 cuDNN（`site-packages/nvidia/cudnn/lib`，9.20）前面。修复：把 `site-packages/nvidia/*/lib` 前置到 `LD_LIBRARY_PATH`，`scripts/env_setup.sh` 已写入 `activate.d/01_nvidia_libs.sh`。验证：`python -c "import torch,torch.nn as nn; x=torch.randn(2,3,32,32,device='cuda'); print(nn.Conv2d(3,8,3,padding=1).cuda()(x).shape, torch.backends.cudnn.version())"` 应输出 `torch.Size([2, 8, 32, 32]) 92000`。
-13. **系统盘小 + 网络慢的服务器**：conda 环境、HF 缓存、数据集、权重、`outputs` 全放数据盘；用 `CONDA_ENV_PREFIX=/root/gpufree-data/envs/libero`、`LEROBOT_INSTALL=wheel`（github 不通时走清华 PyPI 镜像 `pip install "lerobot[libero,smolvla]==0.7.0"`）。LIBERO 资产（`lerobot/libero-assets`，422MB）默认落在 `~/.cache/libero/assets`；提前 `hf download lerobot/libero-assets --repo-type dataset --local-dir <数据盘>/libero_assets` 并软链到 `site-packages/libero/libero/assets`，否则首次建环境会现下 10 分钟。数据用 `--dataset.root=<数据盘>/lerobot_libero` 从本地读，避免再复制一份到 `HF_LEROBOT_HOME`；实测同一集读取从 210s（边下边读）降到 1.0s。
+13. **系统盘小 + 网络慢的服务器**：conda 环境、HF 缓存、数据集、权重、`outputs` 全放数据盘；用 `CONDA_ENV_PREFIX=/root/gpufree-data/envs/libero`、`LEROBOT_INSTALL=wheel`（github 不通时走清华 PyPI 镜像 `pip install "lerobot[libero,smolvla,diffusion]==0.7.0"`）。LIBERO 资产（`lerobot/libero-assets`，422MB）默认落在 `~/.cache/libero/assets`；提前 `hf download lerobot/libero-assets --repo-type dataset --local-dir <数据盘>/libero_assets` 并软链到 `site-packages/libero/libero/assets`，否则首次建环境会现下 10 分钟。数据用 `--dataset.root=<数据盘>/lerobot_libero` 从本地读，避免再复制一份到 `HF_LEROBOT_HOME`；实测同一集读取从 210s（边下边读）降到 1.0s。
 
 ---
 
