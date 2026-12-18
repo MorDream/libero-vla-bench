@@ -86,6 +86,7 @@ reset(选择第 i 个初始状态) → 循环 { obs = env 渲染; a = policy(obs
 - **两个锚任务**（`PROTOCOL.md` 已写死）：
   - A：`libero_object` task 0，任务文本「pick up the alphabet soup and place it in the basket」，44 条示教，上限约 280 步。
   - B：`libero_10` task 0，任务文本「put both the alphabet soup and the tomato sauce in the basket」，33 条示教，上限约 520 步。
+  - 这里的「task 0」是**套件内序号**（LIBERO benchmark 的任务顺序，也是 `lerobot-eval --env.task_ids` 用的编号）。`lerobot/libero` 数据集里的**全局 `task_index` 是另一套编号**（见 §4.4 第 2 条）：A 的全局 `task_index` 是 24，B 是 5。挑 episode 时按任务文本匹配最稳妥。
   选 A 因为最短、最好调试；选 B 因为它是长程多阶段，能暴露 ACT/DP 在长 horizon 上的问题。
 
 ---
@@ -274,7 +275,10 @@ print({k: tuple(v.shape) for k, v in item.items()})
 ### 4.4 几个必须知道的实操坑（与 `PLAN.md` §4 对应）
 
 1. **挑子集**：v3 的结构导致 `lerobot-edit-dataset` 切子集在 0.7.0 上报 `KeyError: 'meta/episodes/chunk_index'`。正确做法是训练时传 `--dataset.episodes='[...]'`（只下载/读取这些 episode），episode 列表由 `scripts/list_task_episodes.py` 从 `meta/episodes/*.parquet` 的 `episode_index` + `task_index` 筛出来。**不要手工复制 parquet 文件来「做子集」**，偏移量全是全局的，手工拆一定错。
-2. **怎么知道「某任务第 0 号」对应哪些 episode**：读 `meta/tasks.parquet` 找任务文本 → 得 `task_index` → 在 `meta/episodes/*.parquet` 里筛 `task_index == 该值` 的行 → 取 `episode_index` 列。`libero_object` task 0 应有 44 条、`libero_10` task 0 应有 33 条。
+2. **怎么知道「某任务」对应哪些 episode**（已在 `lerobot/libero` 实测，2026-12-18）：`meta/tasks.parquet` 的索引列是任务文本、唯一列是 `task_index`（全局编号）；`meta/episodes/*.parquet` 里**没有**任务列，episode → task 的映射要从 `data/*.parquet` 的 `episode_index` + `task_index` 列取（每个 episode 一个任务）。`scripts/list_task_episodes.py` 已按这个 schema 实现，**用 `--task "<任务文本>"` 匹配**，不要想当然用 `--task-id 0`。
+   - 全局 `task_index` 按套件分块：`0–9 = libero_10`、`10–19 = libero_goal`、`20–29 = libero_object`、`30–39 = libero_spatial`。因此锚任务 A（alphabet soup, object）的全局 `task_index` 是 **24**，锚任务 B（alphabet soup + tomato sauce, long）是 **5**；实测 episode 数分别为 44 和 33，与 `PLAN.md` 一致。
+   - **全局 `task_index` ≠ `lerobot-eval --env.task_ids`**：后者是套件内序号（LIBERO benchmark 的 `get_task_names()` 顺序），两个锚任务的 `--env.task_ids` 都是 `[0]`；同一套编号不能混用。
+   - 拿不到 `meta/episodes` 里的任务列时，别自己复制 parquet 或手改 `task_index`——偏移量是全局帧序号，改了就错位。
 3. **视频解码依赖**：AV1 编码的 mp4 需要 `torchcodec`（首选）或 `pyav`；没有解码后端会直接报错或极慢。训练参数 `--dataset.video_backend=torchcodec`。
 4. **归一化的「全量统计量」问题**：`meta/stats.json` 来自 40 个任务，子集训练仍沿用（这是 LeRobot 的默认行为），并非泄漏，但要在报告里写明口径；比较 ACT/DP/消融组时三者都同口径，可横向比。
 5. **时间戳是合成的**：`timestamp = frame_index / fps`，不代表真实采集耗时；也不要指望它做多机同步。

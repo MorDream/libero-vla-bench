@@ -1,0 +1,45 @@
+{
+  "repo_id": "lerobot/libero",
+  "task_ids": [
+    5
+  ],
+  "tasks": [
+    "put both the alphabet soup and the tomato sauce in the basket"
+  ],
+  "n_episodes": 33,
+  "episodes": [
+    8,
+    13,
+    26,
+    39,
+    69,
+    71,
+    77,
+    79,
+    92,
+    101,
+    102,
+    118,
+    132,
+    137,
+    156,
+    181,
+    199,
+    200,
+    219,
+    234,
+    238,
+    241,
+    260,
+    291,
+    308,
+    317,
+    334,
+    336,
+    340,
+    350,
+    352,
+    359,
+    363
+  ]
+}

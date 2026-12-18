@@ -123,6 +123,7 @@ hf download lerobot/libero --repo-type dataset --local-dir ./data/lerobot_libero
 - `libero_object` task 0：「pick up the alphabet soup and place it in the basket」（44 条示教，步数上限 280）
 - `libero_10` task 0：「put both the alphabet soup and the tomato sauce in the basket」（33 条示教，上限 520，长程）
 - 快速通路：用 `libero_object` task 0 打穿全链路，再接 `libero_10` task 0。
+- 编号说明：以上「task 0」是**套件内序号**（用于 `--env.task_ids='[0]'`）；在 `lerobot/libero` 数据集里两个任务对应的**全局 `task_index`** 分别是 **24** 和 **5**（`list_task_episodes.py --task "<文本>"` 已实测 44 / 33 条，写入 `results/raw/episodes_{obj0,long0}.json`）。挑 episode 时一律按任务文本匹配，不要用 `--task-id 0`。
 
 ### 阶段 1：ACT 基线打穿（第 2–3 天）
 

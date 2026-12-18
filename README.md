@@ -32,10 +32,13 @@
 # 1) 环境（conda env: libero；LeRobot 固定 tag，见脚本顶部变量）
 bash scripts/env_setup.sh
 
-# 2) 挑出锚任务的 episode 列表（写进 results/raw/）
+# 2) 挑出锚任务的 episode 列表（写进 results/raw/；用任务文本匹配，不要用 --task-id 0）
 python scripts/list_task_episodes.py \
   --task "pick up the alphabet soup and place it in the basket" \
-  --out results/raw/episodes_obj0.json
+  --out results/raw/episodes_obj0.json          # 44 条，dataset 全局 task_index=24
+python scripts/list_task_episodes.py \
+  --task "put both the alphabet soup and the tomato sauce in the basket" \
+  --out results/raw/episodes_long0.json         # 33 条，dataset 全局 task_index=5
 
 # 3) 训练 / 评测（示例：ACT，libero_object task 0）
 EPISODES='[<上一步输出的 episode 列表>]' bash scripts/train_act.sh

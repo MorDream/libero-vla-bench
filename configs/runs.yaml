@@ -18,6 +18,9 @@ eval:
   n_episodes_anchor: 50
 
 anchors:
+  # task_ids: suite-local ids for lerobot-eval --env.task_ids (LIBERO benchmark order).
+  # Dataset-global task_index in lerobot/libero: obj0=24, long0=5; pick episodes by task text
+  # via scripts/list_task_episodes.py (results/raw/episodes_{obj0,long0}.json, 44 / 33 eps).
   obj0:  {suite: libero_object, task_ids: [0], n_demos: 44, max_steps: 280}
   long0: {suite: libero_10,     task_ids: [0], n_demos: 33, max_steps: 520}
 

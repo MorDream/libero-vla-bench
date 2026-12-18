@@ -19,11 +19,20 @@ Schema note (verified on lerobot/libero, revision a1aaacb7, 2026-12-18)
 This script handles both layouts (task columns in meta/episodes when present,
 otherwise derives the mapping from data parquet files).
 
+IMPORTANT: dataset-global task_index != lerobot-eval suite-local task_ids
+-----------------------------------------------------------------------
+`meta/tasks.parquet` numbers tasks globally in blocks of 10:
+0-9 libero_10, 10-19 libero_goal, 20-29 libero_object, 30-39 libero_spatial.
+E.g. the alphabet-soup object task is global task_index 24, while its suite id
+for `lerobot-eval --env.task_ids` is [0]. Prefer `--task "<text>"` here; only
+pass `--task-id` with a global task_index from `--list-tasks`.
+
 Usage
 -----
     python scripts/list_task_episodes.py --list-tasks
     python scripts/list_task_episodes.py \
-        --task-id 0 --out results/raw/episodes_obj0.json
+        --task "pick up the alphabet soup and place it in the basket" \
+        --out results/raw/episodes_obj0.json
     python scripts/list_task_episodes.py \
         --task "put both the alphabet soup and the tomato sauce in the basket" \
         --out results/raw/episodes_long0.json
@@ -141,7 +150,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo-id", default="lerobot/libero", help="HuggingFace dataset repo (default: lerobot/libero)")
     ap.add_argument("--task", default=None, help="substring of the task string, e.g. 'alphabet soup'")
-    ap.add_argument("--task-id", type=int, default=None, help="exact task index (overrides --task matching)")
+    ap.add_argument("--task-id", type=int, default=None, help="exact DATASET-GLOBAL task index from --list-tasks (not the suite-local id used by lerobot-eval --env.task_ids)")
     ap.add_argument("--list-tasks", action="store_true", help="print all tasks in the dataset and exit")
     ap.add_argument("--out", default=None, help="write a JSON summary here (e.g. results/raw/episodes_obj0.json)")
     ap.add_argument("--meta-dir", default=None, help="use an already-downloaded snapshot dir (skip Hub download)")

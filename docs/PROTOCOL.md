@@ -7,8 +7,8 @@
 - 数据：`lerobot/libero`（LeRobot Dataset v3，1693 集 / 4 套件 × 10 任务 / 8 维 state / 7 维 action / 2×256×256 相机）。引用时记录 Hub revision。
 - 套件与 CLI 名：`libero_spatial`、`libero_object`、`libero_goal`、`libero_10`（LIBERO-Long）。
 - 锚任务（长期固定，不中途更换）：
-  - A：`libero_object` task 0，「pick up the alphabet soup and place it in the basket」（44 条示教，280 步上限）
-  - B：`libero_10` task 0，「put both the alphabet soup and the tomato sauce in the basket」（33 条示教，520 步上限）
+  - A：`libero_object` task 0，「pick up the alphabet soup and place it in the basket」（44 条示教，280 步上限；套件内 id 0，数据集全局 `task_index` 24）
+  - B：`libero_10` task 0，「put both the alphabet soup and the tomato sauce in the basket」（33 条示教，520 步上限；套件内 id 0，数据集全局 `task_index` 5）
 
 ## 2. 评测规则
 
