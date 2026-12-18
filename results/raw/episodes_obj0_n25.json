@@ -1,0 +1,43 @@
+{
+  "repo_id": "lerobot/libero",
+  "task_ids": [
+    24
+  ],
+  "tasks": [
+    "pick up the alphabet soup and place it in the basket"
+  ],
+  "ablation": {
+    "source": "episodes_obj0.json",
+    "seed": 0,
+    "n_episodes": 25,
+    "nested_in": 44
+  },
+  "n_episodes": 25,
+  "episodes": [
+    813,
+    818,
+    857,
+    860,
+    876,
+    905,
+    908,
+    934,
+    978,
+    983,
+    985,
+    1002,
+    1020,
+    1024,
+    1074,
+    1108,
+    1131,
+    1143,
+    1166,
+    1171,
+    1187,
+    1224,
+    1233,
+    1242,
+    1243
+  ]
+}
