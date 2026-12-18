@@ -10,6 +10,10 @@ CONDA_ENV_NAME="${CONDA_ENV_NAME:-libero}"
 CONDA_ENV_PREFIX="${CONDA_ENV_PREFIX:-}"
 LEROBOT_TAG="${LEROBOT_TAG:-v0.7.0}"   # pin the stable tag; record the resolved commit hash in README
 LEROBOT_DIR="${LEROBOT_DIR:-$HOME/lerobot}"
+# source: clone the GitHub tag (editable install) | wheel: pip install lerobot[libero,smolvla]==LEROBOT_VERSION
+# Use wheel on servers where github.com is slow/unreachable but the PyPI mirror works.
+LEROBOT_INSTALL="${LEROBOT_INSTALL:-source}"
+LEROBOT_VERSION="${LEROBOT_VERSION:-0.7.0}"
 
 # PyTorch is pinned against LeRobot v0.7.0's constraints: torch>=2.7,<2.16.0, torchvision>=0.22,<0.30.0.
 # Do NOT install the current latest torch 2.16.x (excluded by LeRobot's <2.16.0 pin).
@@ -64,15 +68,19 @@ clone_lerobot() {
   done
   return 1
 }
-if [ ! -d "${LEROBOT_DIR}/.git" ]; then
-  clone_lerobot
+if [ "${LEROBOT_INSTALL}" = "wheel" ]; then
+  pip install "lerobot[libero,smolvla]==${LEROBOT_VERSION}"
+else
+  if [ ! -d "${LEROBOT_DIR}/.git" ]; then
+    clone_lerobot
+  fi
+  # Make sure the pinned tag is available even when LEROBOT_DIR already existed.
+  if ! git -C "${LEROBOT_DIR}" rev-parse -q --verify "refs/tags/${LEROBOT_TAG}" >/dev/null 2>&1; then
+    git -C "${LEROBOT_DIR}" fetch --tags --quiet || true
+  fi
+  git -C "${LEROBOT_DIR}" checkout "${LEROBOT_TAG}"
+  pip install -e "${LEROBOT_DIR}[libero,smolvla]"
 fi
-# Make sure the pinned tag is available even when LEROBOT_DIR already existed.
-if ! git -C "${LEROBOT_DIR}" rev-parse -q --verify "refs/tags/${LEROBOT_TAG}" >/dev/null 2>&1; then
-  git -C "${LEROBOT_DIR}" fetch --tags --quiet || true
-fi
-git -C "${LEROBOT_DIR}" checkout "${LEROBOT_TAG}"
-pip install -e "${LEROBOT_DIR}[libero,smolvla]"
 
 # Headless MuJoCo rendering must be set before libero is imported.
 mkdir -p "${CONDA_PREFIX}/etc/conda/activate.d"
@@ -84,6 +92,10 @@ export MUJOCO_GL=egl
 echo
 echo "== env ready =="
 echo "conda env : ${ENV_REF} ($(python -c 'import sys; print(sys.prefix)'))"
-echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
+if [ "${LEROBOT_INSTALL}" = "wheel" ]; then
+  echo "lerobot   : pip lerobot[libero,smolvla]==${LEROBOT_VERSION} (wheel from configured index)"
+else
+  echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
+fi
 python -c "import torch, torchvision; print('torch    :', torch.__version__, '| torchvision:', torchvision.__version__, '| cuda:', torch.version.cuda, '| gpu:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT AVAILABLE')"
 echo "sanity: run  lerobot-train --help  and  lerobot-eval --help , then check docs/PLAN.md Phase 0."
