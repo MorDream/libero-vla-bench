@@ -6,20 +6,27 @@ Why this exists
 `lerobot-edit-dataset` cannot slice `lerobot/libero` into a single-task dataset
 (it raises `KeyError: 'meta/episodes/chunk_index'` on LeRobot 0.7.x), so the
 training scripts pass `--dataset.episodes='[...]'` explicitly. This script
-builds that list from the dataset metadata only — no videos are downloaded.
+builds that list from metadata + the tiny `data/*.parquet` tables — videos are
+never downloaded.
+
+Schema note (verified on lerobot/libero, revision a1aaacb7, 2026-12-18)
+------------------------------------------------------------------------
+* `meta/tasks.parquet`: the task string is the pandas INDEX; the only column is
+  `task_index`.
+* `meta/episodes/*.parquet`: one row per episode with offsets/timestamps, but
+  NO task column. The episode -> task mapping lives in `data/*.parquet`
+  (`episode_index`, `task_index` per frame; one task per episode).
+This script handles both layouts (task columns in meta/episodes when present,
+otherwise derives the mapping from data parquet files).
 
 Usage
 -----
     python scripts/list_task_episodes.py --list-tasks
     python scripts/list_task_episodes.py \
-        --task "pick up the alphabet soup and place it in the basket" \
-        --out results/raw/episodes_obj0.json
-
-Notes
------
-* Matching is substring-based on the task string (or exact on --task-id).
-* The metadata schema may differ slightly across LeRobot versions; the script
-  prints the available columns and exits with a clear message if it can't map.
+        --task-id 0 --out results/raw/episodes_obj0.json
+    python scripts/list_task_episodes.py \
+        --task "put both the alphabet soup and the tomato sauce in the basket" \
+        --out results/raw/episodes_long0.json
 """
 from __future__ import annotations
 
@@ -31,10 +38,14 @@ import sys
 
 
 def download_meta(repo_id: str) -> str:
-    """Fetch only meta/ from the Hub and return the local snapshot path."""
+    """Fetch meta/ and the small data parquet tables (no videos) and return the snapshot path."""
     from huggingface_hub import snapshot_download
 
-    return snapshot_download(repo_id=repo_id, repo_type="dataset", allow_patterns=["meta/*"])
+    return snapshot_download(
+        repo_id=repo_id,
+        repo_type="dataset",
+        allow_patterns=["meta/*", "data/*"],
+    )
 
 
 def task_mapping(meta_dir: str) -> dict[int, str]:
@@ -44,7 +55,12 @@ def task_mapping(meta_dir: str) -> dict[int, str]:
     pq = os.path.join(meta_dir, "meta", "tasks.parquet")
     if os.path.exists(pq):
         tdf = pd.read_parquet(pq)
-        col = "task" if "task" in tdf.columns else tdf.columns[0]
+        if "task" in tdf.columns and "task_index" in tdf.columns:
+            return {int(v): str(t) for t, v in zip(tdf["task"], tdf["task_index"])}
+        if "task_index" in tdf.columns:
+            # lerobot/libero layout: task string is the index, task_index is the only column.
+            return {int(v): str(t) for t, v in zip(tdf.index, tdf["task_index"])}
+        col = tdf.columns[0]
         return {int(i): str(v) for i, v in zip(tdf.index, tdf[col])}
     with open(os.path.join(meta_dir, "meta", "info.json"), encoding="utf-8") as fh:
         info = json.load(fh)
@@ -66,6 +82,20 @@ def episodes_table(meta_dir: str):
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 
 
+def episode_task_table(meta_dir: str):
+    """(episode_index, task_index) pairs derived from the data parquet tables."""
+    import pyarrow.parquet as pq
+
+    files = sorted(glob.glob(os.path.join(meta_dir, "data", "**", "*.parquet"), recursive=True))
+    if not files:
+        sys.exit(
+            f"[error] no data parquet under {meta_dir!r}; needed to map episodes to tasks. "
+            "Re-run without --meta-dir so meta/ + data/ are fetched (videos are not needed)."
+        )
+    table = pq.read_table(files, columns=["episode_index", "task_index"])
+    return table.to_pandas().drop_duplicates(subset=["episode_index"]).reset_index(drop=True)
+
+
 def select_episodes(df, meta_dir: str, task: str | None, task_id: int | None) -> tuple[list[int], list[int]]:
     """Return (task_ids, episode_indices) for the requested task."""
     mapping = task_mapping(meta_dir)
@@ -84,7 +114,7 @@ def select_episodes(df, meta_dir: str, task: str | None, task_id: int | None) ->
         sys.exit(2)
 
     if "task_index" in df.columns:
-        mask = df["task_index"].astype(int).isin(matched_ids)
+        ep_task = df[["episode_index", "task_index"]]
     elif "tasks" in df.columns:
         wanted = {mapping[i] for i in matched_ids}
 
@@ -92,11 +122,13 @@ def select_episodes(df, meta_dir: str, task: str | None, task_id: int | None) ->
             vals = list(v) if isinstance(v, (list, tuple)) else [v]
             return any(str(x) in wanted for x in vals)
 
-        mask = df["tasks"].map(_hits)
+        ep_task = df.loc[df["tasks"].map(_hits), ["episode_index"]]
     else:
-        sys.exit(f"[error] unexpected episodes schema, columns = {list(df.columns)}")
+        # lerobot/libero: meta/episodes has no task column -> derive from data parquet.
+        ep_task = episode_task_table(meta_dir)
 
-    eps = sorted(df.loc[mask, "episode_index"].astype(int).tolist())
+    mask = ep_task["task_index"].astype(int).isin(matched_ids) if "task_index" in ep_task.columns else slice(None)
+    eps = sorted(ep_task.loc[mask, "episode_index"].astype(int).tolist())
     if not eps:
         sys.exit(
             f"[error] task ids {matched_ids} matched but no episode rows found. "
