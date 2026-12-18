@@ -5,6 +5,9 @@
 set -euo pipefail
 
 CONDA_ENV_NAME="${CONDA_ENV_NAME:-libero}"
+# Optional prefix env (recommended when the home/system disk is small):
+#   CONDA_ENV_PREFIX=/data/envs/libero bash scripts/env_setup.sh
+CONDA_ENV_PREFIX="${CONDA_ENV_PREFIX:-}"
 LEROBOT_TAG="${LEROBOT_TAG:-v0.7.0}"   # pin the stable tag; record the resolved commit hash in README
 LEROBOT_DIR="${LEROBOT_DIR:-$HOME/lerobot}"
 
@@ -23,12 +26,20 @@ if ! command -v conda >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! conda env list | grep -qE "^${CONDA_ENV_NAME}[[:space:]]"; then
-  conda create -n "${CONDA_ENV_NAME}" python=3.12 -y
+if [ -n "${CONDA_ENV_PREFIX}" ]; then
+  ENV_REF="${CONDA_ENV_PREFIX}"
+  if [ ! -x "${CONDA_ENV_PREFIX}/bin/python" ]; then
+    conda create -p "${CONDA_ENV_PREFIX}" python=3.12 -y
+  fi
+else
+  ENV_REF="${CONDA_ENV_NAME}"
+  if ! conda env list | grep -qE "^${CONDA_ENV_NAME}[[:space:]]"; then
+    conda create -n "${CONDA_ENV_NAME}" python=3.12 -y
+  fi
 fi
 # shellcheck disable=SC1091
 source "$(conda info --base)/etc/profile.d/conda.sh"
-conda activate "${CONDA_ENV_NAME}"
+conda activate "${ENV_REF}"
 
 # PyTorch wheels are pinned; skip only if the exact pinned versions are already importable.
 if ! python -c "import torch, torchvision; assert torch.__version__.split('+')[0] == '${PYTORCH_VERSION}' and torchvision.__version__.split('+')[0] == '${TORCHVISION_VERSION}'" >/dev/null 2>&1; then
@@ -52,7 +63,7 @@ export MUJOCO_GL=egl
 
 echo
 echo "== env ready =="
-echo "conda env : ${CONDA_ENV_NAME}"
+echo "conda env : ${ENV_REF} ($(python -c 'import sys; print(sys.prefix)'))"
 echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
 python -c "import torch, torchvision; print('torch    :', torch.__version__, '| torchvision:', torchvision.__version__, '| cuda:', torch.version.cuda, '| gpu:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT AVAILABLE')"
 echo "sanity: run  lerobot-train --help  and  lerobot-eval --help , then check docs/PLAN.md Phase 0."
