@@ -50,10 +50,27 @@ if ! python -c "import torch, torchvision; assert torch.__version__.split('+')[0
     --index-url "${TORCH_INDEX_URL}"
 fi
 
-if [ ! -d "${LEROBOT_DIR}" ]; then
-  git clone https://github.com/huggingface/lerobot.git "${LEROBOT_DIR}"
+clone_lerobot() {
+  local attempt
+  for attempt in 1 2 3; do
+    rm -rf "${LEROBOT_DIR}"
+    # HTTP/1.1 + shallow tag clone: avoids HTTP/2 stream resets and saves time/disk.
+    if git -c http.version=HTTP/1.1 clone --depth 1 --branch "${LEROBOT_TAG}" \
+      https://github.com/huggingface/lerobot.git "${LEROBOT_DIR}"; then
+      return 0
+    fi
+    echo "[warn] git clone failed (attempt ${attempt}/3), retrying..." >&2
+    sleep 3
+  done
+  return 1
+}
+if [ ! -d "${LEROBOT_DIR}/.git" ]; then
+  clone_lerobot
 fi
-git -C "${LEROBOT_DIR}" fetch --tags --quiet
+# Make sure the pinned tag is available even when LEROBOT_DIR already existed.
+if ! git -C "${LEROBOT_DIR}" rev-parse -q --verify "refs/tags/${LEROBOT_TAG}" >/dev/null 2>&1; then
+  git -C "${LEROBOT_DIR}" fetch --tags --quiet || true
+fi
 git -C "${LEROBOT_DIR}" checkout "${LEROBOT_TAG}"
 pip install -e "${LEROBOT_DIR}[libero,smolvla]"
 
