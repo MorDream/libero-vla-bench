@@ -89,6 +89,31 @@ export MUJOCO_GL=egl
 EOF
 export MUJOCO_GL=egl
 
+# Prefer the pip-installed NVIDIA cuDNN/CUDA libs over older system copies in
+# /usr/lib/x86_64-linux-gnu. System cuDNN 9.1 lacks `cudnnGetLibConfig`, so a
+# torch cu130 build aborts on the first conv with:
+#   Could not load symbol cudnnGetLibConfig. Error: /usr/lib/x86_64-linux-gnu/libcudnn_graph.so.9
+cat > "${CONDA_PREFIX}/etc/conda/activate.d/01_nvidia_libs.sh" <<'EOF'
+for _d in "$CONDA_PREFIX"/lib/python3.*/site-packages/nvidia/*/lib; do
+  [ -d "$_d" ] || continue
+  case ":${LD_LIBRARY_PATH:-}:" in
+    *":$_d:"*) ;;
+    *) LD_LIBRARY_PATH="$_d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
+  esac
+done
+export LD_LIBRARY_PATH
+unset _d
+EOF
+for _d in "${CONDA_PREFIX}"/lib/python3.*/site-packages/nvidia/*/lib; do
+  [ -d "${_d}" ] || continue
+  case ":${LD_LIBRARY_PATH:-}:" in
+    *":${_d}:"*) ;;
+    *) LD_LIBRARY_PATH="${_d}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" ;;
+  esac
+done
+export LD_LIBRARY_PATH
+unset _d
+
 echo
 echo "== env ready =="
 echo "conda env : ${ENV_REF} ($(python -c 'import sys; print(sys.prefix)'))"
@@ -98,4 +123,12 @@ else
   echo "lerobot   : $(git -C "${LEROBOT_DIR}" describe --tags --always) ($(git -C "${LEROBOT_DIR}" rev-parse --short HEAD))"
 fi
 python -c "import torch, torchvision; print('torch    :', torch.__version__, '| torchvision:', torchvision.__version__, '| cuda:', torch.version.cuda, '| gpu:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NOT AVAILABLE')"
+# cuDNN sanity (a conv fwd+bwd on CUDA): fails if an older system libcudnn_graph.so.9 shadows the pip one.
+python - <<'PY' || echo "[warn] cuDNN conv check failed — see docs/PLAN.md pitfall #12 (LD_LIBRARY_PATH order)"
+import torch, torch.nn as nn
+x = torch.randn(2, 3, 32, 32, device="cuda")
+y = nn.Conv2d(3, 8, 3, padding=1).cuda()(x)
+y.sum().backward()
+print("cudnn    :", torch.backends.cudnn.version(), "| conv ok:", tuple(y.shape))
+PY
 echo "sanity: run  lerobot-train --help  and  lerobot-eval --help , then check docs/PLAN.md Phase 0."

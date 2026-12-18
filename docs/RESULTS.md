@@ -35,3 +35,16 @@
 - [ ] SmolVLA 批量/步数 vs 官方配方的差距说明
 - [ ] 硬件口径（4090 24GB）与耗时实录
 - [ ] 任何中途调参的决策记录（日期 + 原因）
+
+## 6. 工程冒烟记录（非正式指标，仅证明链路通）
+
+> 环境：`lerobot[libero,smolvla]==0.7.0`、torch 2.13.0+cu130、torchvision 0.28.0、mujoco 3.3.7、robosuite 1.4.0、Python 3.12.16、1×RTX 4090 24G；数据 `lerobot/libero` 全量本地副本（`--dataset.root`），锚任务 `libero_object` task 0（44 集 / 6867 帧）。
+
+| 步骤 | 配置 | 实测 | 结论 |
+|---|---|---|---|
+| 数据读取 | 本地 `root`，episode 8 | 1.0 s/集；`observation.images.image/image2` (3,256,256) f32、`observation.state` (8,) f32、`action` (7,) f32 | 通过（边下边读时 210 s/集） |
+| 环境 reset/step | `LiberoEnvConfig(libero_object, task_ids=[0], 256×256, relative, init_states)` | obs `image/image2` (1,256,256,3) uint8、`state` (1,8) f32；5 步随机动作正常，`info` 含 `is_success/task/elapsed_steps` | 通过 |
+| ACT 训练 smoke | bs 16 · 200 步 · chunk 20 / n_action_steps 20 · seed 1000 | 51.56M 参数；24 step/s，200 步约 6 s（不含加载）；峰值显存 2.4 GB；产出 `checkpoints/000200` 与 `last`（591 MB 含优化器状态） | 通过 |
+| ACT 评测 smoke | 1 集 · bs 1 · seed 1000 · init_states · 256×256 | 16.5 s/集；成功率 0/1（Wilson 0–79.3%），符合 200 步欠训练的预期；写出 `eval_info.json` 与 `videos/libero_object_0/eval_episode_0.mp4` | 通过（仅链路验证，非结果） |
+
+- 复现命令见 `scripts/train_act.sh` / `scripts/eval_act.sh`；首次训练额外需要 `--dataset.root=<本地数据集目录>`。
