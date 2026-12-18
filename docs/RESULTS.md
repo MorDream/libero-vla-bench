@@ -7,7 +7,8 @@
 | 策略 | 配置 | Spatial | Object | Goal | Long | 平均 | 训练 GPU·h | 峰值显存 |
 |---|---|---|---|---|---|---|---|---|
 | ACT | bs 16 · 260k 步 · chunk 20 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| Diffusion Policy | bs 16 · 150k 步 · horizon 16 · crop 224 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Diffusion Policy（100 步去噪） | **48/50 · 96.0% (86.5–98.9)** | ≈68（视频时长估算） | 未训练该任务 | — | TBD |
+| Diffusion Policy（10 步去噪，加速对照） | **49/50 · 98.0% (89.5–99.6)** | TBD | 未训练该任务 | — | TBD |
 | SmolVLA | bs 8 · 40–60k 步（缩小批量） | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ## 2. 锚任务细表（50 集/任务）
@@ -16,6 +17,18 @@
 |---|---|---|---|---|---|
 | ACT | **50/50 · 100.0% (92.9–100.0)** | ≈68（视频时长估算，见下） | 未训练该任务（该 ckpt 仅 obj0 44 集） | — | TBD |
 | Diffusion Policy | 训练中（150k 步，ETA 约 22:25） | TBD | TBD | TBD | TBD |
+
+**DP · 锚任务 A（libero_object task 0，2026-12-18 实测）**
+
+- 训练：`lerobot-train --policy.type=diffusion`，44 集，bs 16、horizon 16 / n_action_steps 8 / crop 224、150k 步、seed 1000；278M 参数。
+- 耗时/显存：**3 h 00 min 42 s**（13.84 step/s，3.01 GPU·h）；峰值显存 6.8 GB；ckpt 25k→150k 每 25k 存一次（每个约 3.2 GB）。
+- 评测（两档去噪步数，同 50 个初始状态 / seed 1000 / bs 5 / 256×256 / `init_states=true`）：
+  - `num_inference_steps=100`（默认）：**48/50 = 96.0%（Wilson 95% CI 86.5–98.9）**，总耗时 180.4 s（3.61 s/集）；失败在初始状态序号 45、47（0 起）。
+  - `num_inference_steps=10`：**49/50 = 98.0%（Wilson 95% CI 89.5–99.6）**，总耗时 105.2 s（2.11 s/集）；失败在序号 45。
+  - 两档 CI 重叠，50 集样本下未显示成功率差异；10 步去噪评测耗时降约 42%。
+- 成功步数：前 10 集视频时长均值 6.75 s（10 fps）→ 约 68 步。
+- 与 ACT 对比：ACT 50/50（92.9–100）vs DP 48/50（86.5–98.9），**CI 重叠 → 本数据（n=50、单 seed）未显示差异**。
+- 原始产物：`results/raw/dp_obj0_eval_info.json`、`dp_obj0_inf10_eval_info.json` 及对应 `*_metrics.csv`。
 
 **ACT · 锚任务 A（libero_object task 0，2026-12-18 实测）**
 
@@ -46,7 +59,8 @@
 - [x] 硬件口径（4090 24GB）与耗时实录：ACT obj0 2 h 53 min、25.0 step/s、峰值 2.5 GB
 - [x] 中途改动记录：cuDNN 9.1→pip 9.20 库前置；DP 加 `lerobot[diffusion]`；eval 用 batch 5（50 集 83 s）
 - [ ] 锚任务单任务训练时，归一化 stats 仍沿用全数据集（数据集的默认行为），非单任务统计量
-- [ ] 成功步数：`lerobot-eval` 只保留前 10 集视频，步数均值目前由视频时长估算（10 fps），后续改 eval 记录全 50 集
+- [x] 成功步数：`lerobot-eval` 只保留前 10 集视频，步数均值由视频时长估算（10 fps）；失败回合（如 DP 的 45、47 位）没有视频，做失败归因前需改 eval 或单独重跑失败初始状态
+- [x] DP 去噪步数对照：100 步 48/50 (86.5–98.9, 3.61 s/集) vs 10 步 49/50 (89.5–99.6, 2.11 s/集)，CI 重叠
 
 ## 6. 工程冒烟记录（非正式指标，仅证明链路通）
 
