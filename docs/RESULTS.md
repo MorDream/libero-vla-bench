@@ -56,11 +56,19 @@
 
 ## 3. 数据量消融（libero_object task0，seed 0 嵌套子集，50 集）
 
-| demos | ACT | DP |
+| demos | ACT | DP（100 步去噪；10 步见备注） |
 |---|---|---|
-| 10 | TBD | TBD |
-| 25 | TBD | TBD |
-| 44 | TBD | TBD |
+| 10 | **50/50 · 100.0% (92.9–100.0)** | 训练中（12-20 18:19 时 22k/150k，ETA ≈20:45，随后自动 50 集评测） |
+| 25 | 待跑（队列第 3 个） | 待跑（队列第 4 个） |
+| 44 | **50/50 · 100.0% (92.9–100.0)** | **48/50 · 96.0% (86.5–98.9)**（10 步：49/50 = 98.0%） |
+
+**act_n10（libero_object task 0，seed 0 嵌套子集 10 条示教，2026-12-20 实测）**
+
+- 子集：`results/raw/episodes_obj0_n10.json`（`scripts/make_ablation_subsets.py` seed 0 打乱 44 集取前 10，与 n25 嵌套）。
+- 训练：`scripts/run_ablation.sh` → ACT 260k 步、bs 16、chunk 20 / n_action 20、seed 1000、save_freq 50000（口径同主运行）。耗时 **2 h 58 min 29 s**（14:52:37→17:51:06，约 24.3 step/s）；峰值显存 2.4 GB。
+- 评测：50 集、bs 5、seed 1000、`init_states=true`、256×256；**50/50 = 100.0%（Wilson 95% CI 92.9–100.0）**，耗时 87.5 s。
+- 备注：10 条示教同算力口径（260k 步）+ 单 seed，50 集样本下 CI 与 44 条运行完全重叠 → 不能据此宣称"10 条就够"；只能说明该任务上 ACT 对示教数量不敏感（社区同量级）。
+- 产物：`results/raw/act_n10_eval_info.json`、`results/raw/act_n10_metrics.csv`。
 
 ## 4. 子步骤成功率
 
