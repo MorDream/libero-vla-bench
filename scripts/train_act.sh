@@ -13,6 +13,11 @@ SEED="${SEED:-1000}"
 SAVE_FREQ="${SAVE_FREQ:-25000}"
 OUT="${OUT:-outputs/train/act_obj0}"
 
+EXTRA_ARGS=()
+if [ -n "${DATASET_ROOT:-}" ]; then
+  EXTRA_ARGS+=(--dataset.root="${DATASET_ROOT}")
+fi
+
 lerobot-train \
   --dataset.repo_id="${DATASET_REPO:-lerobot/libero}" \
   --dataset.episodes="${EPISODES}" \
@@ -25,4 +30,5 @@ lerobot-train \
   --seed="${SEED}" \
   --policy.device=cuda \
   --policy.push_to_hub=false \
-  --output_dir="${OUT}"
+  --output_dir="${OUT}" \
+  "${EXTRA_ARGS[@]}"

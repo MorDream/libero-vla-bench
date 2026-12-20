@@ -53,6 +53,7 @@ LIBERO 原生只输出最终成功/失败。子步骤由 `scripts/subgoal_predic
 - 任务：`libero_object` task 0（44 条示教），按 seed 0 固定抽样，子集嵌套：10 ⊂ 25 ⊂ 44。
 - 组：{10, 25, 44} × {ACT, Diffusion Policy}，共 6 组。
 - 步数、batch、seed 与主运行一致（同算力口径）；子集 episode 列表写入 `results/raw/episodes_obj0_n{10,25,44}.json`（`scripts/make_ablation_subsets.py` 用 seed 0 打乱 44 集后取前 10 / 前 25，保证嵌套）。
+- 训练配置：ACT 260k 步 / bs 16 / chunk 20 / n_action 20 / seed 1000；DP 150k 步 / bs 16 / horizon 16 / n_action 8 / crop 224 / seed 1000；`SAVE_FREQ=50000`（只为省盘，不改变训练口径）。评测同锚任务 A：50 集、`init_states=true`、256×256、seed 1000、bs 5；DP 评测两档去噪步数（100 默认 + 10 加速）。执行：`scripts/run_ablation.sh`（可重入，状态见 `logs/ablation/status.tsv`）。
 - 声明：单训练种子 + 50 集评测，CI 很宽，只作趋势。
 
 ## 6. 不可比边界（写进任何对外数字）

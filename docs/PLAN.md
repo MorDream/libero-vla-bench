@@ -191,6 +191,7 @@ lerobot-eval --policy.path=outputs/train/smolvla_libero/checkpoints/last/pretrai
 - 组：demos ∈ {10, 25, 44} × {ACT, DP}，共 6 组；每组的步数、batch 与主运行一致（别给小子集改步数——要么明确写「同算力口径」）。
 - 参考结果（社区单种子）：10 条 → ACT 98%、DP 96%；25 条 → ACT 100%、DP 80%；44 条 → 均 100%。**单种子 + 50 集评测 = 区间很宽（±9–13pp），不构成显著性结论**；报告里给 Wilson CI 并明确写「单种子」。
 - 用 `--dataset.episodes` 传子集列表即可，不需要新数据集。
+- 队列脚本：`scripts/run_ablation.sh`（顺序 act_n10 → dp_n10 → act_n25 → dp_n25；每 job 训练→剪中间 ckpt→50 集评测→落 `results/raw/*`；阶段标记 + `--resume=true` 断点续训，服务器重启后重跑即可续上；状态写 `logs/ablation/status.{log,tsv}`）。
 
 **子步骤与失败分析**（写进 `docs/PROTOCOL.md`，规则先定死再跑）：
 - LIBERO 原生只给最终成功/失败 → 子步骤判定自写 predicate：如「抓取成功 = 物体 z 高出初始 ≥3cm」「放置成功 = 物体 xy 进入目标容器半径内」「释放 = 夹爪张开 > 阈值」。写进 `scripts/subgoal_predicates.py`，在 eval 循环每步读 robosuite 状态，输出 `subgoal_events.jsonl`。**只对 2 个锚任务做**，并声明 predicate 是启发式近似。
