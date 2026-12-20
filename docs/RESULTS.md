@@ -4,19 +4,33 @@
 
 ## 1. 主表（4 套件，10 集/任务，seed 1000）
 
+> 4 套件 × 40 任务的全量主表尚未开跑（当前只完成了锚任务 A = `libero_object` task 0）。先把锚任务三策略结果填在 §2，正式全量跑完后回填此表。
+
 | 策略 | 配置 | Spatial | Object | Goal | Long | 平均 | 训练 GPU·h | 峰值显存 |
 |---|---|---|---|---|---|---|---|---|
-| ACT | bs 16 · 260k 步 · chunk 20 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| Diffusion Policy（100 步去噪） | **48/50 · 96.0% (86.5–98.9)** | ≈68（视频时长估算） | 未训练该任务 | — | TBD |
-| Diffusion Policy（10 步去噪，加速对照） | **49/50 · 98.0% (89.5–99.6)** | TBD | 未训练该任务 | — | TBD |
-| SmolVLA | bs 8 · 40–60k 步（缩小批量） | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| ACT | bs 16 · 260k 步 · chunk 20 / n_action 20 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Diffusion Policy | bs 16 · 150k 步 · horizon 16 / n_action 8 / crop 224 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| SmolVLA | bs 8 · 20k 步（缩小批量） · chunk 50 / n_action 10 | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
 
-## 2. 锚任务细表（50 集/任务）
+## 2. 锚任务细表（50 集/任务，同 50 个初始状态 / seed 1000 / bs 5(ACT,DP) · bs 1(SmolVLA)）
 
-| 策略 | Object task0 成功率 (CI95) | 成功步数 | Long task0 成功率 (CI95) | 成功步数 | 延迟 ms/action |
+| 策略 | Object task0 成功率 (CI95) | 成功步数 | Long task0 成功率 (CI95) | 成功步数 | 评测耗时 (50 集) |
 |---|---|---|---|---|---|
-| ACT | **50/50 · 100.0% (92.9–100.0)** | ≈68（视频时长估算，见下） | 未训练该任务（该 ckpt 仅 obj0 44 集） | — | TBD |
-| Diffusion Policy | 训练中（150k 步，ETA 约 22:25） | TBD | TBD | TBD | TBD |
+| ACT | **50/50 · 100.0% (92.9–100.0)** | ≈68（视频时长估算） | 未训练该任务 | — | 83.3 s（1.67 s/集） |
+| Diffusion Policy · 100 步去噪 | **48/50 · 96.0% (86.5–98.9)** | ≈68（视频时长估算） | 未训练该任务 | — | 180.4 s（3.61 s/集） |
+| Diffusion Policy · 10 步去噪 | **49/50 · 98.0% (89.5–99.6)** | 未采样（同 ckpt，≈68） | 未训练该任务 | — | 105.2 s（2.11 s/集） |
+| SmolVLA · 20k 步 | **46/50 · 92.0% (81.2–96.8)** | ≈72（视频时长估算，7.2 s） | 未训练该任务 | — | 473.6 s（9.47 s/集） |
+
+**SmolVLA · 锚任务 A（libero_object task 0，2026-12-20 实测）**
+
+- 训练：`lerobot-train --policy.type=smolvla`，44 集，bs 8、chunk_size 50 / n_action_steps 10、**20,000 步**、save_freq 5000、seed 1000、`load_vlm_weights=true`、`freeze_vision_encoder=true`；参数 450M（可训练约 100M）。
+- 耗时/显存：**45 min 34 s**（7.31 step/s，0.56 GPU·h）；峰值显存 3.2 GB；ckpt 5k / 10k / 15k / 20k + last。
+- 评测：`scripts/eval_smolvla.sh`（`TASK_IDS='[0]'`、`libero_object`、50 集、batch 1、seed 1000、`init_states=true`、256×256）。
+- 结果：**46/50 = 92.0%（Wilson 95% CI 81.2–96.8）**；50 集总耗时 473.6 s（9.47 s/集，含 res 缩放 + 环境 step + 视频录制）。
+- 失败初始状态序号（0 起）：**12、27、31、49**。
+- 成功步数：前 10 集视频时长均值 7.2 s（10 fps）→ 约 72 步（6.8–7.7 s）。
+- 原始产物：`results/raw/smolvla_obj0_eval_info.json`、`results/raw/smolvla_obj0_metrics.csv`。
+- 与 ACT / DP 对比：ACT 100% (92.9–100)、DP 100 步 96.0% (86.5–98.9)、SmolVLA 92.0% (81.2–96.8) —— **四组 CI 均重叠**，n=50 单 seed 下未显示策略差异；SmolVLA 评测耗时约为 ACT 的 5.7×（450M 模型 + 512×512 输入，bs 1）。
 
 **DP · 锚任务 A（libero_object task 0，2026-12-18 实测）**
 
@@ -55,11 +69,11 @@
 ## 5. 口径偏差与限制
 
 - [ ] 训练 seed 数（默认 1）
-- [ ] SmolVLA 批量/步数 vs 官方配方的差距说明
+- [x] SmolVLA 批量/步数 vs 官方配方的差距说明：官方 bs 64 × 100k 步；本机 bs 8 × 20k 步（同 seed 单次），已在锚任务 A 实测 92.0%（81.2–96.8）
 - [x] 硬件口径（4090 24GB）与耗时实录：ACT obj0 2 h 53 min、25.0 step/s、峰值 2.5 GB
 - [x] 中途改动记录：cuDNN 9.1→pip 9.20 库前置；DP 加 `lerobot[diffusion]`；eval 用 batch 5（50 集 83 s）
 - [ ] 锚任务单任务训练时，归一化 stats 仍沿用全数据集（数据集的默认行为），非单任务统计量
-- [x] 成功步数：`lerobot-eval` 只保留前 10 集视频，步数均值由视频时长估算（10 fps）；失败回合（如 DP 的 45、47 位）没有视频，做失败归因前需改 eval 或单独重跑失败初始状态
+- [x] 成功步数：`lerobot-eval` 只保留前 10 集视频，步数均值由视频时长估算（10 fps）；失败回合（DP 的 45/47、SmolVLA 的 12/27/31/49）没有视频，做失败归因前需改 eval 或单独重跑这些初始状态
 - [x] DP 去噪步数对照：100 步 48/50 (86.5–98.9, 3.61 s/集) vs 10 步 49/50 (89.5–99.6, 2.11 s/集)，CI 重叠
 
 ## 6. 工程冒烟记录（非正式指标，仅证明链路通）
