@@ -141,3 +141,11 @@
 | SmolVLA 评测 smoke | 1 集 · bs 1 · seed 1000 | 18.2 s/集；成功率 0/1（欠训练） | 通过（链路验证） |
 
 - 复现命令见 `scripts/train_act.sh` / `scripts/eval_act.sh`；首次训练额外需要 `--dataset.root=<本地数据集目录>`。
+
+## 7. AgiBot World Beta task_327 · ACT（跨数据集，离线留出评测）
+
+> 数据：AgiBot World Beta `task_327`（Pickup items in the supermarket；209 集 / 257,260 帧 / 30 fps；3 路 224×224 相机；`observation.state` 20 维、`action` 22 维）。179 训练 / 30 留出（seed 0）。真实机器人数据没有闭环仿真环境，报告**留出集动作预测误差（L1/MSE）**而非成功率；数据来源、字段定义、划分与评测协议见 `docs/AGIBOT.md`。
+
+- 配置：ACT · 51.6M 参数 · bs 16 · chunk 50 / n_action_steps 25 · 100k 步 · seed 1000 · 3 相机 224×224。
+- 训练：2026-12-21 18:06 启动，结果待填。
+- 评测：`scripts/eval_agibot_offline.py`（30 留出集；stride 5；预测动作块 50 步 vs 真实未来动作），结果待填。

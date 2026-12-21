@@ -2,7 +2,7 @@
 
 在**单张 RTX 4090（24GB）**上复现三类机器人操作策略 —— ACT、Diffusion Policy、SmolVLA —— 并在 LIBERO 四个套件上以**统一口径**（同初始状态、同 seed、Wilson 95% 置信区间）评测；另含 **10 / 25 / 44 条示教的数据量消融** 与 **失败归因**。
 
-> 状态：🚧 仓库骨架已就绪，训练未开始。结果表待填；先读 [`docs/BACKGROUND.md`](docs/BACKGROUND.md)（模型 / 数据格式 / 指标背景），计划见 [`docs/PLAN.md`](docs/PLAN.md)，评测口径见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
+> 状态：锚任务（LIBERO-Object task 0）ACT / Diffusion Policy / SmolVLA 与 10/25/44 条示教消融已完成（`docs/RESULTS.md` §2–§3）；AgiBot World Beta task_327 的 ACT 跨数据集复现见 [`docs/AGIBOT.md`](docs/AGIBOT.md)（离线留出评测，训练中）。四套件全量主表尚未跑，主表仍为 TBD。先读 [`docs/BACKGROUND.md`](docs/BACKGROUND.md)（模型 / 数据格式 / 指标背景），计划见 [`docs/PLAN.md`](docs/PLAN.md)，评测口径见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 
 ## 结果（待填）
 
@@ -50,6 +50,17 @@ python scripts/aggregate.py --eval-root outputs/eval --out results/raw/summary.c
 
 数据集：`lerobot/libero`（1.9GB，1693 集，4 套件 × 10 任务，8 维 state / 7 维 action，2×256×256 相机）。
 本仓库所有训练命令以 LeRobot 官方 CLI 为准；不同小版本的参数名可能变化，动手前先 `lerobot-train --help` / `lerobot-eval --help` 核对。
+
+## AgiBot World（跨数据集 · ACT）
+
+真实机器人数据（AgiBot World Beta `task_327`，209 集 / 257,260 帧 / 30 fps；3 路 224×224 相机；state 20 维 / action 22 维）上的 ACT 复现：数据获取、字段重组、v2.1→v3.0 转换、179/30 划分与**离线留出集评测**（动作预测 L1/MSE，无仿真闭环）协议见 [`docs/AGIBOT.md`](docs/AGIBOT.md)。
+
+```bash
+bash scripts/build_agibot_dataset.sh              # 原始 v2.1 -> 重组 -> v3.0（原始文件按 docs/AGIBOT.md §2 解出）
+python scripts/make_agibot_split.py               # seed 0：179 train / 30 val
+EPISODES='[...]' bash scripts/train_act_agibot.sh # 100k steps, chunk 50 / n_action 25, bs 16, 3 cams 224
+python scripts/eval_agibot_offline.py --ckpt outputs/train/act_agibot_task327/checkpoints/last/pretrained_model
+```
 
 ## 口径要点（先看这个再看数字）
 
