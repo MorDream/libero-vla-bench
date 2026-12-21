@@ -1,0 +1,13 @@
+run,file,key,value
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_task[0].n_success,50
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_task[0].pc_success,100.0
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_task[0].pc_success_ci95[0],92.86524008666413
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_task[0].pc_success_ci95[1],100.0
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_group.libero_object.pc_success,100.0
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_group.libero_object.n_success,50
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_group.libero_object.pc_success_ci95[0],92.86524008666413
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,per_group.libero_object.pc_success_ci95[1],100.0
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,overall.pc_success,100.0
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,overall.n_success,50
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,overall.pc_success_ci95[0],92.86524008666413
+eval_info.json,outputs/eval/dp_n25_inf10/eval_info.json,overall.pc_success_ci95[1],100.0
